@@ -1,6 +1,9 @@
 
 #database configurations
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.ollama.autoconfigure.OllamaEmbeddingAutoConfiguration
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:doclens}
     username: ${DB_USERNAME:postgres}
@@ -17,16 +20,24 @@ spring:
   #Google Gemini configurations
   ai:
     model:
+      chat: ollama
       embedding:
         text: google-genai
+    
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.2
+          temperature: 0.2
 
     google:
       genai:
-        api-key: ${GEMINI_API_KEY:demo-key}
-        chat:
-          options:
-            model: ${GEMINI_CHAT_MODEL:gemini-3.8-flash}
-            temperature: 0.2
+        # api-key: ${GEMINI_API_KEY:demo-key}
+        # chat:
+        #   options:
+        #     model: ${GEMINI_CHAT_MODEL:gemini-3.8-flash}
+        #     temperature: 0.2
         embedding:
           api-key: ${GEMINI_API_KEY}
           text:

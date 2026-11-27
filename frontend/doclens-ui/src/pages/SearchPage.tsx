@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Loader2, Filter, X, FileText, Zap, BookOpen, Hash } from 'lucide-react';
 import { searchSimilarity } from '../api/client';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import type { CitationDto, SearchResult } from '../types';
 import toast from 'react-hot-toast';
 
@@ -67,7 +67,7 @@ const ResultCard: React.FC<{ citation: CitationDto; index: number }> = ({ citati
 
 // ─── SearchPage ───────────────────────────────────────────────────────────────
 const SearchPage: React.FC = () => {
-  const { documents } = useDocuments();
+  const documents = useDocumentStore((s) => s.documents);
   const [activeType, setActiveType] = useState(SEARCH_TYPES[0].id);
   const [query, setQuery] = useState('');
   const [selectedDocId, setSelectedDocId] = useState('');

@@ -1,6 +1,7 @@
 package com.project.doclens_backend.config;
 
 import com.project.doclens_backend.entity.Role;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,11 +34,13 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth ->
-                        auth.requestMatchers(
+                        auth.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                                .requestMatchers(
                                     "/api/v1/auth/**",
                                     "/v3/api-docs/**",
                                     "/swagger-ui/**",
-                                    "/swagger-ui.html").permitAll()
+                                    "/swagger-ui.html",
+                                    "/error").permitAll()
                                 .requestMatchers("/api/v1/admin/**").hasRole(Role.ADMIN.toString())
                                 .requestMatchers("/api/v1/**").hasRole(Role.USER.toString())
                                 .anyRequest().authenticated()

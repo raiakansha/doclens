@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Send, Bot, User, Loader2, ChevronDown, ChevronRight, Clock, Trash2, Plus } from 'lucide-react';
 import type { ChatMessage, ChatSession, CitationDto } from '../types';
 import { queryChat } from '../api/client';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import CitationCard from '../components/CitationCard';
 import toast from 'react-hot-toast';
 
@@ -109,7 +109,7 @@ const MessageBubble: React.FC<{ msg: ChatMessage }> = ({ msg }) => {
 
 // ─── Chat Page ────────────────────────────────────────────────────────────────
 const ChatPage: React.FC = () => {
-  const { documents } = useDocuments();
+  const documents = useDocumentStore((s) => s.documents);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [input, setInput] = useState('');

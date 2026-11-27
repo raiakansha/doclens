@@ -61,15 +61,11 @@ public class DocumentIngestionService {
                 enrichedMetadata.put("fileName", documentMetadata.getFilename());
                 enrichedMetadata.put("fileSize", documentMetadata.getFileSize());
                 enrichedMetadata.put("contentType", documentMetadata.getContentType());
-                enrichedMetadata.put("user_id", documentMetadata.getUser().getId().toString());
-                enrichedMetadata.put("chunkId", i);
+                enrichedMetadata.put("userId", documentMetadata.getUser().getId().toString());
+                enrichedMetadata.put("chunkIndex", i);
 
-                //Preserve or calculate page number if available
+                //Preserve page number if available
                 Object pageNumber = chunk.getMetadata().get("page_number");
-                if(pageNumber == null){
-                    enrichedMetadata.put("pageNumber", pageNumber);
-                }
-
                 if (pageNumber != null) {
                     enrichedMetadata.put("pageNumber", pageNumber);
                 }

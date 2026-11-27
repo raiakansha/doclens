@@ -68,6 +68,7 @@ public class DocumentController {
                 );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     @Operation(summary = "List all uploaded documents and their indexing status")
     public ResponseEntity<ApiResponse<List<DocumentResponseDto>>> getAllDocuments(){
@@ -83,7 +84,6 @@ public class DocumentController {
         );
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/user")
     @Operation(summary = "List all uploaded documents og logged in user")
     public ResponseEntity<ApiResponse<List<DocumentResponseDto>>> getAllDocumentsOfLogedInUser(Authentication authentication){

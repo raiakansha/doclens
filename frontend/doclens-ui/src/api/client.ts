@@ -1,4 +1,4 @@
-import axios from 'axios';
+import api, { authFetch } from '../services/api';
 import type {
   ApiResponse,
   ChatRequest,
@@ -7,11 +7,6 @@ import type {
   SearchRequest,
   SearchResult,
 } from '../types';
-
-const api = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'Content-Type': 'application/json' },
-});
 
 // ─── Documents ──────────────────────────────────────────────────────────────
 
@@ -47,6 +42,11 @@ export const uploadMultipleDocuments = (
     .then((r) => r.data);
 };
 
+/** Current user's own documents (GET /api/v1/documents/user). */
+export const getMyDocuments = (): Promise<ApiResponse<DocumentResponse[]>> =>
+  api.get<ApiResponse<DocumentResponse[]>>('/documents/user').then((r) => r.data);
+
+/** Admin-only endpoint (GET /api/v1/documents). Requires ADMIN role. */
 export const getAllDocuments = (): Promise<ApiResponse<DocumentResponse[]>> =>
   api.get<ApiResponse<DocumentResponse[]>>('/documents').then((r) => r.data);
 
@@ -55,6 +55,15 @@ export const getDocumentById = (id: string): Promise<ApiResponse<DocumentRespons
 
 export const deleteDocument = (id: string): Promise<ApiResponse<void>> =>
   api.delete<ApiResponse<void>>(`/documents/${id}`).then((r) => r.data);
+
+export const documentApi = {
+  getMine: getMyDocuments,
+  getAll: getAllDocuments,
+  getById: getDocumentById,
+  upload: uploadDocument,
+  uploadMultiple: uploadMultipleDocuments,
+  remove: deleteDocument,
+};
 
 // ─── Chat ────────────────────────────────────────────────────────────────────
 
@@ -69,7 +78,7 @@ export const streamChat = async (
   onChunk: (token: string) => void,
   signal?: AbortSignal
 ): Promise<void> => {
-  const response = await fetch('/api/v1/chat/stream', {
+  const response = await authFetch('/api/v1/chat/stream', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -100,9 +109,11 @@ export const streamChat = async (
         }
       }
     } else if (data && typeof data === 'object') {
-      const text = (data as Record<string, unknown>).answer ??
+      const text =
+        (data as Record<string, unknown>).answer ??
         ((data as Record<string, unknown>).data as Record<string, unknown>)?.answer ??
-        (data as Record<string, unknown>).message ?? '';
+        (data as Record<string, unknown>).message ??
+        '';
       if (typeof text === 'string' && text) {
         onChunk(text);
       }
@@ -116,58 +127,70 @@ export const streamChat = async (
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
+  const isSse = contentType.includes('text/event-stream');
+
+  if (!isSse) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      if (chunk) {
+        onChunk(chunk);
+      }
+    }
+    const tail = decoder.decode();
+    if (tail) {
+      onChunk(tail);
+    }
+    return;
+  }
+
   let buffer = '';
+  const emitSseEvent = (rawEvent: string): boolean => {
+    const dataLines: string[] = [];
+    for (const line of rawEvent.split(/\r?\n/)) {
+      if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5));
+      }
+    }
+    if (dataLines.length === 0) return false;
+
+    let payload = dataLines.join('\n');
+    if (payload.trim() === '[DONE]') {
+      return true;
+    }
+    if (
+      (payload.startsWith('"') && payload.endsWith('"')) ||
+      (payload.startsWith("'") && payload.endsWith("'"))
+    ) {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        payload = payload.slice(1, -1);
+      }
+    }
+    if (payload) {
+      onChunk(payload);
+    }
+    return false;
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() || '';
+    const events = buffer.split(/\r?\n\r?\n/);
+    buffer = events.pop() || '';
 
-    for (const rawLine of lines) {
-      const trimmed = rawLine.trim();
-      if (!trimmed) continue;
-      if (trimmed.startsWith('data:')) {
-        let payload = trimmed.slice(5).trim();
-        if (payload === '[DONE]') {
-          return;
-        }
-        if ((payload.startsWith('"') && payload.endsWith('"')) || (payload.startsWith("'") && payload.endsWith("'"))) {
-          try {
-            payload = JSON.parse(payload);
-          } catch {
-            payload = payload.slice(1, -1);
-          }
-        }
-        if (payload) {
-          onChunk(payload);
-        }
-      } else if (trimmed === '[DONE]') {
+    for (const rawEvent of events) {
+      if (emitSseEvent(rawEvent)) {
         return;
-      } else {
-        onChunk(rawLine);
       }
     }
   }
 
   if (buffer.trim()) {
-    const trimmed = buffer.trim();
-    if (trimmed.startsWith('data:')) {
-      let payload = trimmed.slice(5).trim();
-      if (payload !== '[DONE]' && payload) {
-        if ((payload.startsWith('"') && payload.endsWith('"')) || (payload.startsWith("'") && payload.endsWith("'"))) {
-          try {
-            payload = JSON.parse(payload);
-          } catch {
-            payload = payload.slice(1, -1);
-          }
-        }
-        onChunk(payload);
-      }
-    } else if (trimmed !== '[DONE]') {
-      onChunk(trimmed);
-    }
+    emitSseEvent(buffer);
   }
 };

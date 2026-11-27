@@ -6,6 +6,32 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
+// ─── Auth & Users ────────────────────────────────────────────────────────────
+export type Role = 'USER' | 'ADMIN';
+
+export interface UserDto {
+  id: string;
+  username: string;
+  email: string;
+  role: Role | string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  user: UserDto;
+}
+
 // ─── Documents ───────────────────────────────────────────────────────────────
 export type DocumentStatus = 'UPLOADING' | 'PROCESSING' | 'INDEXED' | 'FAILED';
 
@@ -58,6 +84,25 @@ export interface SearchResult {
   query: string;
   totalMatches: number;
   matches: CitationDto[];
+}
+
+// ─── Conversations & Messages (target backend DTOs + UI model) ────────────────
+export type BackendMessageType = 'USER' | 'ASSISTANT' | 'SYSTEM';
+
+export interface ConversationDto {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationMessageDto {
+  id: string;
+  messageType: BackendMessageType;
+  content: string;
+  createdAt: string;
+  citations?: CitationDto[];
+  responseTimeMs?: number;
 }
 
 // ─── Chat Session ─────────────────────────────────────────────────────────────

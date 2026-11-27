@@ -1,26 +1,45 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import Header from './components/Header';
 import LeftSidebar from './components/LeftSidebar';
 import MainChatView from './components/MainChatView';
 import SearchModal from './components/SearchModal';
 import DocumentDetailModal from './components/DocumentDetailModal';
+import ProtectedRoute from './components/ProtectedRoute';
+import Login from './pages/Login';
+import Register from './pages/Register';
 import type { DocumentResponse, ChatMessage } from './types';
-import {
-  getAllDocuments,
-  queryChat,
-  uploadMultipleDocuments,
-  streamChat,
-} from './api/client';
-import toast from 'react-hot-toast';
+import { queryChat, streamChat } from './api/client';
+import { useAuthStore } from './store/authStore';
+import { useDocumentStore } from './store/documentStore';
+import { useConversationStore } from './store/conversationStore';
 
-const App: React.FC = () => {
-  const [documents, setDocuments] = useState<DocumentResponse[]>([]);
-  const [selectedDocId, setSelectedDocId] = useState<string>('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+const Workspace: React.FC = () => {
+  const userId = useAuthStore((s) => s.user?.id);
+
+  const documents = useDocumentStore((s) => s.documents);
+  const selectedDocId = useDocumentStore((s) => s.selectedDocId);
+  const uploading = useDocumentStore((s) => s.uploading);
+  const uploadProgress = useDocumentStore((s) => s.uploadProgress);
+  const fetchDocuments = useDocumentStore((s) => s.fetchDocuments);
+  const uploadFiles = useDocumentStore((s) => s.uploadFiles);
+  const removeDocument = useDocumentStore((s) => s.removeDocument);
+  const setSelectedDocId = useDocumentStore((s) => s.setSelectedDocId);
+
+  const activeConversationId = useConversationStore((s) => s.activeConversationId);
+  const messagesByConversation = useConversationStore((s) => s.messagesByConversation);
+  const streamTokens = useConversationStore((s) => s.streamTokens);
+  const loadChats = useConversationStore((s) => s.loadChats);
+  const newChat = useConversationStore((s) => s.newChat);
+  const appendMessage = useConversationStore((s) => s.appendMessage);
+  const updateMessage = useConversationStore((s) => s.updateMessage);
+  const setStreamTokens = useConversationStore((s) => s.setStreamTokens);
+
+  const messages = messagesByConversation[activeConversationId] ?? [];
+
   const [loadingChat, setLoadingChat] = useState(false);
-  const [streamTokens, setStreamTokens] = useState(true);
-  const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Theme state (dark / light)
@@ -49,44 +68,26 @@ const App: React.FC = () => {
   const [selectedDetailDoc, setSelectedDetailDoc] = useState<DocumentResponse | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
 
-  // Upload tracking
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-
-  const fetchDocuments = useCallback(async () => {
-    try {
-      const resp = await getAllDocuments();
-      if (resp.success) {
-        setDocuments(resp.data ?? []);
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
   useEffect(() => {
-    fetchDocuments();
-  }, [fetchDocuments]);
+    if (!userId) return;
+    fetchDocuments().catch(() => {
+      // 401 is handled by interceptor
+    });
+    loadChats().catch(() => {
+      // ignore local cache read errors
+    });
+  }, [userId, fetchDocuments, loadChats]);
 
-  // Handle uploading files from sidebar dropzone
   const handleUploadFiles = async (files: File[]) => {
     if (files.length === 0) return;
-    setUploading(true);
-    setUploadProgress(10);
     try {
-      const resp = await uploadMultipleDocuments(files, (pct) => {
-        setUploadProgress(pct);
-      });
-      if (resp.success) {
+      const ok = await uploadFiles(files);
+      if (ok) {
         toast.success(`Successfully uploaded ${files.length} file(s)!`);
-        await fetchDocuments();
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Upload failed';
       toast.error(msg);
-    } finally {
-      setUploading(false);
-      setUploadProgress(0);
     }
   };
 
@@ -101,10 +102,10 @@ const App: React.FC = () => {
     }
   };
 
-  // Handle sending chat message
   const handleSendMessage = async (text: string) => {
     if (!text.trim() || loadingChat) return;
 
+    const convId = activeConversationId || newChat();
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -112,7 +113,7 @@ const App: React.FC = () => {
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    await appendMessage(convId, userMsg);
     setLoadingChat(true);
 
     const startTime = Date.now();
@@ -125,7 +126,7 @@ const App: React.FC = () => {
         content: '',
         timestamp: new Date(),
       };
-      setMessages((prev) => [...prev, aiMsg]);
+      await appendMessage(convId, aiMsg);
 
       try {
         await streamChat(
@@ -133,22 +134,20 @@ const App: React.FC = () => {
             question: text.trim(),
             documentId: selectedDocId || undefined,
             topK: 5,
-            conversationId,
+            conversationId: convId,
           },
           (token) => {
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === aiMsgId ? { ...m, content: m.content + token } : m
-              )
-            );
+            void updateMessage(convId, aiMsgId, (m) => ({
+              ...m,
+              content: m.content + token,
+            }));
           }
         );
         const elapsed = Date.now() - startTime;
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === aiMsgId ? { ...m, responseTimeMs: elapsed } : m
-          )
-        );
+        await updateMessage(convId, aiMsgId, (m) => ({
+          ...m,
+          responseTimeMs: elapsed,
+        }));
       } catch (err: unknown) {
         const errorMsg =
           err instanceof Error ? err.message : 'Streaming request failed';
@@ -162,7 +161,7 @@ const App: React.FC = () => {
           question: text.trim(),
           documentId: selectedDocId || undefined,
           topK: 5,
-          conversationId,
+          conversationId: convId,
         });
 
         if (resp.success) {
@@ -174,10 +173,7 @@ const App: React.FC = () => {
             timestamp: new Date(),
             responseTimeMs: resp.data.responseTimeMs,
           };
-          setMessages((prev) => [...prev, aiMsg]);
-          if (resp.data.conversationId) {
-            setConversationId(resp.data.conversationId);
-          }
+          await appendMessage(convId, aiMsg);
         }
       } catch {
         toast.error('Failed to get answer. Please check your backend connection.');
@@ -188,9 +184,8 @@ const App: React.FC = () => {
   };
 
   const handleClearChat = () => {
-    setMessages([]);
-    setConversationId(crypto.randomUUID());
-    toast.success('Chat history cleared');
+    newChat();
+    toast.success('Started a new chat');
   };
 
   const handleOpenDocDetail = (doc: DocumentResponse) => {
@@ -199,28 +194,11 @@ const App: React.FC = () => {
   };
 
   const handleDocumentDeleted = (deletedId: string) => {
-    setDocuments((prev) => prev.filter((d) => d.id !== deletedId));
-    if (selectedDocId === deletedId) {
-      setSelectedDocId('');
-    }
+    removeDocument(deletedId);
   };
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#070a11] text-slate-100 antialiased font-sans">
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            background: '#111726',
-            color: '#f1f5f9',
-            border: '1px solid #242e47',
-            borderRadius: '12px',
-            fontSize: '13px',
-          },
-        }}
-      />
-
-      {/* Top Header Navbar */}
       <Header
         documents={documents}
         selectedDocId={selectedDocId}
@@ -230,7 +208,6 @@ const App: React.FC = () => {
         onToggleTheme={handleToggleTheme}
       />
 
-      {/* Workspace Area: Left Sidebar + Main Chat */}
       <div className="flex-1 flex overflow-hidden">
         <LeftSidebar
           documents={documents}
@@ -255,7 +232,6 @@ const App: React.FC = () => {
         />
       </div>
 
-      {/* Hidden File Input for header / chat upload buttons */}
       <input
         type="file"
         ref={fileInputRef}
@@ -265,7 +241,6 @@ const App: React.FC = () => {
         className="hidden"
       />
 
-      {/* Modals */}
       <SearchModal
         open={searchModalOpen}
         onClose={() => setSearchModalOpen(false)}
@@ -283,6 +258,33 @@ const App: React.FC = () => {
         onDocumentDeleted={handleDocumentDeleted}
       />
     </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <BrowserRouter>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#111726',
+            color: '#f1f5f9',
+            border: '1px solid #242e47',
+            borderRadius: '12px',
+            fontSize: '13px',
+          },
+        }}
+      />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<Workspace />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 };
 

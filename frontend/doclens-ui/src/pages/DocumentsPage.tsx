@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Trash2, RefreshCw, Upload, FolderOpen, BarChart2 } from 'lucide-react';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import { deleteDocument } from '../api/client';
 import StatusBadge from '../components/StatusBadge';
 import UploadModal from '../components/UploadModal';
@@ -14,7 +14,9 @@ function formatBytes(bytes: number): string {
 }
 
 const DocumentsPage: React.FC = () => {
-  const { documents, loading, refresh } = useDocuments();
+  const documents = useDocumentStore((s) => s.documents);
+  const loading = useDocumentStore((s) => s.loading);
+  const refresh = useDocumentStore((s) => s.refresh);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 

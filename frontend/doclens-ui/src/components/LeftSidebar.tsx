@@ -9,8 +9,11 @@ import {
   AlertCircle,
   Database,
   Layers,
+  MessageSquare,
 } from 'lucide-react';
 import type { DocumentResponse } from '../types';
+import ChatsPanel from './ChatsPanel';
+import { useConversationStore } from '../store/conversationStore';
 
 interface LeftSidebarProps {
   documents: DocumentResponse[];
@@ -39,6 +42,8 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
   uploadProgress = 0,
 }) => {
   const [filterQuery, setFilterQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'documents' | 'chats'>('documents');
+  const conversationsCount = useConversationStore((s) => s.conversations.length);
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
@@ -70,22 +75,58 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   return (
     <aside className="w-80 bg-[#0b0f19] border-r border-[#1b2437] flex flex-col h-full shrink-0 select-none">
-      {/* Knowledge Base Header */}
-      <div className="p-4 border-b border-[#1b2437] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20">
-            <Database className="w-3.5 h-3.5" />
-          </div>
-          <div>
-            <h2 className="text-xs font-bold text-white tracking-wide uppercase">
-              Knowledge Base
-            </h2>
-            <p className="text-[11px] text-slate-400">Indexed vector documents</p>
-          </div>
-        </div>
+      {/* Sidebar Tabs: Documents | Chats */}
+      <div className="p-2 border-b border-[#1b2437] grid grid-cols-2 gap-1.5 bg-[#090d17]">
+        <button
+          onClick={() => setActiveTab('documents')}
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'documents'
+              ? 'bg-[#121827] text-white border border-[#242e47] shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-[#121827]/50'
+          }`}
+        >
+          <Database className="w-3.5 h-3.5 text-blue-400" />
+          <span>Documents</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1b2437] text-slate-300">
+            {documents.length}
+          </span>
+        </button>
+        <button
+          onClick={() => setActiveTab('chats')}
+          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'chats'
+              ? 'bg-[#121827] text-white border border-[#242e47] shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-[#121827]/50'
+          }`}
+        >
+          <MessageSquare className="w-3.5 h-3.5 text-indigo-400" />
+          <span>Chats</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1b2437] text-slate-300">
+            {conversationsCount}
+          </span>
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+      {activeTab === 'chats' ? (
+        <ChatsPanel />
+      ) : (
+        <>
+          {/* Knowledge Base Header */}
+          <div className="p-4 border-b border-[#1b2437] flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center border border-blue-500/20">
+                <Database className="w-3.5 h-3.5" />
+              </div>
+              <div>
+                <h2 className="text-xs font-bold text-white tracking-wide uppercase">
+                  Knowledge Base
+                </h2>
+                <p className="text-[11px] text-slate-400">Indexed vector documents</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 space-y-3">
         {/* Upload Card Dropzone */}
         <div
           {...getRootProps()}
@@ -228,11 +269,13 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </div>
       </div>
 
-      {/* Footer info */}
-      <div className="p-3 border-t border-[#1b2437] text-[11px] text-slate-500 flex items-center justify-between">
-        <span>Ready: {indexedCount} files</span>
-        <span>v1.0.0</span>
-      </div>
+          {/* Footer info */}
+          <div className="p-3 border-t border-[#1b2437] text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Ready: {indexedCount} files</span>
+            <span>v1.0.0</span>
+          </div>
+        </>
+      )}
     </aside>
   );
 };

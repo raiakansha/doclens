@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ConversationRepository extends JpaRepository<Conversation, Long> {
+public interface ConversationRepository extends JpaRepository<Conversation, String> {
 
     List<Conversation> findByUserOrderByUpdatedAtDesc(User user);
     Optional<Conversation> findByIdAndUser(String id, User user);

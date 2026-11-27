@@ -3,7 +3,7 @@ import { useDropzone } from 'react-dropzone';
 import { X, Upload, FileText, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import type { UploadFileItem } from '../types';
 import { uploadMultipleDocuments } from '../api/client';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import toast from 'react-hot-toast';
 
 interface UploadModalProps {
@@ -29,7 +29,7 @@ function formatBytes(bytes: number): string {
 const UploadModal: React.FC<UploadModalProps> = ({ open, onClose }) => {
   const [items, setItems] = useState<UploadFileItem[]>([]);
   const [uploading, setUploading] = useState(false);
-  const { addDocuments } = useDocuments();
+  const addDocuments = useDocumentStore((s) => s.addDocuments);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const newItems: UploadFileItem[] = acceptedFiles.map((f) => ({

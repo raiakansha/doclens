@@ -37,16 +37,13 @@ public class JPAChatMemory implements ChatMemory {
             return;
         }
 
-        Conversation conversation = conversationRepository.findById(Long.valueOf(conversationId))
-                .orElseGet(() -> {
-                    log.warn("Conversation id {} not found", conversationId);
-                    return Conversation.builder()
-                            .id(conversationId)
-                            .title("New Conversation")
-                            .createdAt(LocalDateTime.now())
-                            .updatedAt(LocalDateTime.now())
-                            .build();
-                });
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElse(null);
+
+        if (conversation == null) {
+            log.warn("Conversation id {} not found; skipping chat memory persistence", conversationId);
+            return;
+        }
 
         for (Message msg : messages) {
             MessageType type = switch (msg.getMessageType()) {

@@ -1,6 +1,5 @@
 package com.project.doclens_backend.controller;
 
-
 import com.project.doclens_backend.dto.LoginRequest;
 import com.project.doclens_backend.dto.LoginResponse;
 import com.project.doclens_backend.dto.RegisterUserRequest;
@@ -27,42 +26,40 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final UserService userService;
-    private final AuthenticationManager authenticationManager;
-    private final UserRepository userRepository;
-    private final JwtService jwtService;
+        private final UserService userService;
+        private final AuthenticationManager authenticationManager;
+        private final UserRepository userRepository;
+        private final JwtService jwtService;
 
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
-            @RequestBody LoginRequest loginRequest
-    ) {
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                loginRequest.getUsername(),
-                loginRequest.getPassword()
-        );
-        Authentication authenticated = authenticationManager.authenticate(authentication);
-        User user = userRepository.findByUsername(loginRequest.getUsername()).orElseThrow(() -> new RuntimeException("User not found"));
+        @PostMapping("/login")
+        public ResponseEntity<LoginResponse> login(
+                        @RequestBody LoginRequest loginRequest) {
+                Authentication authentication = new UsernamePasswordAuthenticationToken(
+                                loginRequest.getUsername(),
+                                loginRequest.getPassword());
+                Authentication authenticated = authenticationManager.authenticate(authentication);
+                User user = userRepository.findByUsername(loginRequest.getUsername())
+                                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        String token = jwtService.generateToken(new CustomUserDetail(user));
-        var response = LoginResponse.builder()
-                .accessToken(token)
-                .user(UserDto
-                        .builder()
-                        .id(user.getId())
-                        .username(user.getUsername())
-                        .email(user.getEmail())
-                        .role(user.getRole())
-                        .build())
-                .build();
-        return ResponseEntity.ok(response);
-    }
+                String token = jwtService.generateToken(new CustomUserDetail(user));
+                var response = LoginResponse.builder()
+                                .accessToken(token)
+                                .user(UserDto
+                                                .builder()
+                                                .id(user.getId())
+                                                .username(user.getUsername())
+                                                .email(user.getEmail())
+                                                .role(user.getRole())
+                                                .build())
+                                .build();
+                return ResponseEntity.ok(response);
+        }
 
-    @PostMapping("/register")
-    public ResponseEntity<UserDto> register(
-            @Valid @RequestBody RegisterUserRequest registerUserRequest
-    ) {
-        UserDto userDto = userService.registerUser(registerUserRequest);
-        return ResponseEntity.status(HttpStatus.CREATED).body(userDto);
+        @PostMapping("/register")
+        public ResponseEntity<UserDto> register(
+                        @Valid @RequestBody RegisterUserRequest registerUserRequest) {
+                UserDto userDto = userService.registerUser(registerUserRequest);
+                return ResponseEntity.status(HttpStatus.CREATED).body(userDto);
 
-    }
+        }
 }

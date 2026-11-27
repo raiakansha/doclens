@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Upload as UploadIcon, FileText, CheckCircle2, AlertCircle, Loader2, X, Info } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { uploadDocument } from '../api/client';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import type { UploadFileItem } from '../types';
 import StatusBadge from '../components/StatusBadge';
 import toast from 'react-hot-toast';
@@ -24,7 +24,7 @@ function formatBytes(bytes: number): string {
 
 const UploadPage: React.FC = () => {
   const [items, setItems] = useState<UploadFileItem[]>([]);
-  const { addDocuments } = useDocuments();
+  const addDocuments = useDocumentStore((s) => s.addDocuments);
 
   const onDrop = (files: File[]) => {
     const newItems: UploadFileItem[] = files.map((f) => ({

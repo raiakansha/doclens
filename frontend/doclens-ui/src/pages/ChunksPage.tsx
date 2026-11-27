@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Layers, Search, Loader2, X, FileText, Hash, BookOpen, Zap, Info, ChevronDown, ChevronRight } from 'lucide-react';
 import { searchSimilarity } from '../api/client';
-import { useDocuments } from '../context/DocumentContext';
+import { useDocumentStore } from '../store/documentStore';
 import type { CitationDto } from '../types';
 import toast from 'react-hot-toast';
 
@@ -103,7 +103,7 @@ const ChunkCard: React.FC<{ chunk: CitationDto; index: number }> = ({ chunk, ind
 
 // ─── Chunks Page ──────────────────────────────────────────────────────────────
 const ChunksPage: React.FC = () => {
-  const { documents } = useDocuments();
+  const documents = useDocumentStore((s) => s.documents);
   const [query, setQuery] = useState('');
   const [selectedDocId, setSelectedDocId] = useState('');
   const [topK, setTopK] = useState(10);

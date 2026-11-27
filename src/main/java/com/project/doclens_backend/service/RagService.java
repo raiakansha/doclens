@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -31,6 +32,13 @@ import java.util.stream.Collectors;
 public class RagService {
 
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
+    private static final Set<String> CONVERSATIONAL_GREETINGS = Set.of(
+            "hi", "hii", "hello", "helo", "hey", "yo", "hola", "namaste",
+            "good morning", "good afternoon", "good evening", "good night",
+            "how are you", "how r u", "whats up", "what's up", "sup",
+            "thanks", "thank you", "thx", "ty",
+            "bye", "goodbye", "see you", "ok", "okay", "cool", "great", "nice"
+    );
     private final VectorStore vectorStore;
     private final AppProperties appProperties;
     private final ChatClient chatClient;
@@ -42,7 +50,9 @@ public class RagService {
         long startTime = System.currentTimeMillis();
         log.info("Processing query : '{}' scoped documentId: {}", request.getQuestion(), request.getDocumentId());
 
-        List<Document> similarDocuments = this.retrieveRelevantDocuments(request.getQuestion(), request.getDocumentId(), request.getTopK(), request.getMinSimilarity(), user);
+        List<Document> similarDocuments = isConversationalGreeting(request.getQuestion())
+                ? Collections.emptyList()
+                : this.retrieveRelevantDocuments(request.getQuestion(), request.getDocumentId(), request.getTopK(), request.getMinSimilarity(), user);
 
         List<CitationDto> citations = similarDocuments.stream()
                 .map(this::mapToCitation)
@@ -50,11 +60,12 @@ public class RagService {
 
         String contextText = buildContextString(similarDocuments);
         String conversationId = request.getConversationId() != null ? request.getConversationId() : UUID.randomUUID().toString();
+        ensureConversationExists(conversationId, user, request.getQuestion());
 
         String answer = this.chatClient.prompt()
                 .system(s -> s.param("doc_context", contextText))
                 .user(request.getQuestion())
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, request.getConversationId()))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
 
@@ -76,13 +87,15 @@ public class RagService {
         String conversationId = requestDto.getConversationId() != null ? requestDto.getConversationId() : UUID.randomUUID().toString();
         requestDto.setConversationId(conversationId);
         ensureConversationExists(conversationId, user, requestDto.getQuestion());
-        List<Document> relevantDocuments = retrieveRelevantDocuments(
-                requestDto.getQuestion(),
-                requestDto.getDocumentId(),
-                requestDto.getTopK(),
-                requestDto.getMinSimilarity(),
-                user
-        );
+        List<Document> relevantDocuments = isConversationalGreeting(requestDto.getQuestion())
+                ? Collections.emptyList()
+                : retrieveRelevantDocuments(
+                        requestDto.getQuestion(),
+                        requestDto.getDocumentId(),
+                        requestDto.getTopK(),
+                        requestDto.getMinSimilarity(),
+                        user
+                );
         String contextText = buildContextString(relevantDocuments);
         return chatClient.prompt()
                 .system(s-> s.param("doc_context",contextText))
@@ -132,6 +145,17 @@ public class RagService {
                    \s
                    \s""", question);
         }
+    }
+
+    private boolean isConversationalGreeting(String question) {
+        if (question == null) {
+            return false;
+        }
+        String normalized = question.trim()
+                .toLowerCase()
+                .replaceAll("[!?.]+$", "")
+                .replaceAll("\\s+", " ");
+        return CONVERSATIONAL_GREETINGS.contains(normalized);
     }
 
     private String buildContextString(List<Document> similarDocuments) {

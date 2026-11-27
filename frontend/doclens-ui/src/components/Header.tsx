@@ -1,6 +1,8 @@
 import React from 'react';
-import { Search, ExternalLink, Sun, Moon, Layers } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, ExternalLink, Sun, Moon, Layers, LogOut } from 'lucide-react';
 import type { DocumentResponse } from '../types';
+import { useAuthStore } from '../store/authStore';
 
 interface HeaderProps {
   documents: DocumentResponse[];
@@ -11,6 +13,11 @@ interface HeaderProps {
   onToggleTheme: () => void;
 }
 
+function getInitials(username?: string): string {
+  if (!username) return 'U';
+  return username.slice(0, 2).toUpperCase();
+}
+
 const Header: React.FC<HeaderProps> = ({
   documents,
   selectedDocId,
@@ -19,6 +26,14 @@ const Header: React.FC<HeaderProps> = ({
   theme,
   onToggleTheme,
 }) => {
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
   return (
     <header className="h-14 bg-[#0b0f19] border-b border-[#1b2437] px-4 flex items-center justify-between shrink-0 select-none">
       {/* Left Logo & Brand */}
@@ -95,6 +110,31 @@ const Header: React.FC<HeaderProps> = ({
             <Moon className="w-4 h-4 text-blue-600" />
           )}
         </button>
+
+        {/* User Menu */}
+        {user && (
+          <div className="flex items-center gap-2.5 pl-3 border-l border-[#1b2437]">
+            <div className="w-7 h-7 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center text-[11px] font-bold">
+              {getInitials(user.username)}
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-200 max-w-[110px] truncate">
+                {user.username}
+              </span>
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                {user.role}
+              </span>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1 px-2 py-1 text-xs text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
+              title="Logout"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Logout</span>
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
