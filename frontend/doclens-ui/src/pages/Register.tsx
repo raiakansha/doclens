@@ -58,7 +58,7 @@ const Register: React.FC = () => {
         className="relative z-10 w-full max-w-md bg-[#0b0f19] border border-[#1b2437] rounded-2xl p-8 shadow-2xl"
       >
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-[#0078ff] flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <div className="w-10 h-10 rounded-xl btn-aesthetic-primary flex items-center justify-center">
             <Layers className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -139,7 +139,7 @@ const Register: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 bg-[#0078ff] hover:bg-blue-600 disabled:opacity-60 text-white font-semibold text-sm rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-500/20"
+            className="w-full py-2.5 px-4 btn-aesthetic-primary disabled:opacity-60 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer"
           >
             {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

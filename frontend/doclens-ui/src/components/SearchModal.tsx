@@ -107,7 +107,7 @@ const SearchModal: React.FC<SearchModalProps> = ({ open, onClose, selectedDocId 
             <button
               type="submit"
               disabled={!query.trim() || loading}
-              className="px-5 py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold text-sm rounded-xl transition-colors shrink-0 flex items-center gap-2"
+              className="px-5 py-3 btn-aesthetic-primary disabled:opacity-40 disabled:shadow-none font-semibold text-sm rounded-xl shrink-0 flex items-center gap-2 cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
             </button>

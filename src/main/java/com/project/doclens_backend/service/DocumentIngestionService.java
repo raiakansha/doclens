@@ -45,11 +45,12 @@ public class DocumentIngestionService {
 
             List<Document> chunks = tokenTextSplitter.apply(parsedDocs);
             if(chunks.isEmpty()){
+                String msg = "Document appears to be empty or unscannable (no extractable text found)";
                 documentMetadata.setStatus(DocumentStatus.FAILED);
                 documentMetadata.setTotalPages(0);
-                documentMetadata.setErrorMessage("Document appears to be empty or unscannable");
+                documentMetadata.setErrorMessage(msg);
                 documentMetaDataRepository.save(documentMetadata);
-                return 0;
+                throw new DocumentProcessingException(msg);
             }
 
             //2. Metadata enrichment to each chunk

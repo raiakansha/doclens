@@ -15,6 +15,7 @@ import { queryChat, streamChat } from './api/client';
 import { useAuthStore } from './store/authStore';
 import { useDocumentStore } from './store/documentStore';
 import { useConversationStore } from './store/conversationStore';
+import { useThemeStore } from './store/themeStore';
 
 const Workspace: React.FC = () => {
   const userId = useAuthStore((s) => s.user?.id);
@@ -41,27 +42,6 @@ const Workspace: React.FC = () => {
 
   const [loadingChat, setLoadingChat] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Theme state (dark / light)
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    return (localStorage.getItem('doclens-theme') as 'dark' | 'light') || 'dark';
-  });
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'light') {
-      root.classList.add('light');
-      root.classList.remove('dark');
-    } else {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    }
-    localStorage.setItem('doclens-theme', theme);
-  }, [theme]);
-
-  const handleToggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
 
   // Modals
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -204,8 +184,6 @@ const Workspace: React.FC = () => {
         selectedDocId={selectedDocId}
         onSelectDoc={setSelectedDocId}
         onOpenSearchModal={() => setSearchModalOpen(true)}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
       />
 
       <div className="flex-1 flex overflow-hidden">
@@ -262,6 +240,12 @@ const Workspace: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  const initTheme = useThemeStore((s) => s.initTheme);
+
+  useEffect(() => {
+    initTheme();
+  }, [initTheme]);
+
   return (
     <BrowserRouter>
       <Toaster

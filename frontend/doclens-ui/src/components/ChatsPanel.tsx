@@ -32,7 +32,7 @@ const ChatsPanel: React.FC = () => {
             setConfirmingId(null);
             newChat();
           }}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-[#0078ff] hover:bg-blue-600 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-md shadow-blue-500/20"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 btn-aesthetic-primary rounded-xl text-xs font-semibold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New chat</span>
@@ -63,7 +63,7 @@ const ChatsPanel: React.FC = () => {
                 }}
                 className={`group p-3 rounded-xl border cursor-pointer transition-all ${
                   isActive
-                    ? 'bg-blue-600/15 border-blue-500/40 text-white'
+                    ? 'accent-card-active text-white'
                     : 'bg-[#121827]/60 border-[#1b2437] hover:border-slate-700 hover:bg-[#161e31] text-slate-300'
                 }`}
               >

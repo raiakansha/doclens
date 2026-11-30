@@ -75,7 +75,7 @@ const MessageBubble: React.FC<{ msg: ChatMessage; isStreaming?: boolean }> = ({
   if (isUser) {
     return (
       <div className="flex justify-end gap-3 animate-fade-in select-none">
-        <div className="bg-[#0078ff] text-white px-4 py-3 rounded-2xl rounded-tr-sm text-sm font-medium leading-relaxed max-w-[70%] shadow-lg shadow-blue-500/10">
+        <div className="accent-bubble px-4 py-3 rounded-2xl rounded-tr-sm text-sm font-medium leading-relaxed max-w-[70%]">
           {msg.content}
         </div>
         <div className="w-8 h-8 rounded-full bg-[#1b253b] text-slate-300 flex items-center justify-center shrink-0 border border-[#242e47]">
@@ -200,7 +200,7 @@ const MainChatView: React.FC<MainChatViewProps> = ({
           {onTriggerUpload && (
             <button
               onClick={onTriggerUpload}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-blue-600/80 hover:bg-blue-600 text-white rounded-md text-[11px] font-medium transition-colors cursor-pointer shadow-sm"
+              className="btn-aesthetic-primary flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
               title="Upload new documents"
             >
               <UploadCloud className="w-3.5 h-3.5" />
@@ -323,7 +323,7 @@ const MainChatView: React.FC<MainChatViewProps> = ({
             <button
               onClick={() => handleSubmit()}
               disabled={!input.trim() || loading}
-              className="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-600 text-white flex items-center justify-center transition-colors shrink-0 shadow-lg shadow-blue-500/20"
+              className="w-9 h-9 rounded-xl btn-aesthetic-primary disabled:opacity-40 disabled:shadow-none flex items-center justify-center shrink-0 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

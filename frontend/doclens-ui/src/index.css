@@ -1,12 +1,60 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  :root[data-accent="indigo"] {
     --bg-dark: #070a11;
     --bg-sidebar: #0b0f19;
     --bg-card: #121827;
     --border-color: #1e2638;
-    --blue-primary: #0078ff;
+    --blue-primary: #6366f1;
+    --accent-primary: #6366f1;
+    --accent-secondary: #3b82f6;
+    --accent-hover: #4f46e5;
+    --accent-soft: rgba(99, 102, 241, 0.14);
+    --accent-border: rgba(99, 102, 241, 0.42);
+    --accent-glow: rgba(99, 102, 241, 0.32);
+    --accent-text: #818cf8;
+  }
+
+  :root[data-accent="violet"] {
+    --accent-primary: #8b5cf6;
+    --accent-secondary: #ec4899;
+    --accent-hover: #7c3aed;
+    --accent-soft: rgba(139, 92, 246, 0.14);
+    --accent-border: rgba(139, 92, 246, 0.42);
+    --accent-glow: rgba(139, 92, 246, 0.32);
+    --accent-text: #c084fc;
+  }
+
+  :root[data-accent="emerald"] {
+    --accent-primary: #10b981;
+    --accent-secondary: #06b6d4;
+    --accent-hover: #059669;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-border: rgba(16, 185, 129, 0.42);
+    --accent-glow: rgba(16, 185, 129, 0.30);
+    --accent-text: #34d399;
+  }
+
+  :root[data-accent="coral"] {
+    --accent-primary: #f97316;
+    --accent-secondary: #f43f5e;
+    --accent-hover: #ea580c;
+    --accent-soft: rgba(249, 115, 22, 0.14);
+    --accent-border: rgba(249, 115, 22, 0.42);
+    --accent-glow: rgba(244, 63, 94, 0.30);
+    --accent-text: #fb923c;
+  }
+
+  :root[data-accent="cyan"] {
+    --accent-primary: #06b6d4;
+    --accent-secondary: #3b82f6;
+    --accent-hover: #0891b2;
+    --accent-soft: rgba(6, 182, 212, 0.14);
+    --accent-border: rgba(6, 182, 212, 0.42);
+    --accent-glow: rgba(6, 182, 212, 0.30);
+    --accent-text: #22d3ee;
   }
 
   * {
@@ -57,6 +105,54 @@
   }
   .text-dim {
     color: #64748b;
+  }
+
+  .btn-aesthetic-primary {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 22px -6px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .btn-aesthetic-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 12px 28px -6px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
+  .btn-aesthetic-primary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn-aesthetic-primary * {
+    color: #ffffff !important;
+  }
+
+  .btn-aesthetic-ghost {
+    background: rgba(18, 24, 39, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+  }
+  .btn-aesthetic-ghost:hover:not(:disabled) {
+    border-color: var(--accent-border);
+    background: rgba(24, 32, 53, 0.9);
+  }
+  .btn-aesthetic-ghost:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .accent-card-active {
+    background-color: var(--accent-soft) !important;
+    border-color: var(--accent-border) !important;
+  }
+
+  .accent-bubble {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: #ffffff !important;
+    box-shadow: 0 8px 24px -8px var(--accent-glow);
+  }
+
+  .accent-text {
+    color: var(--accent-text);
   }
 }
 
@@ -112,8 +208,10 @@ html.light [class*="bg-[#090d16]"] {
   border-color: #e2e8f0 !important;
 }
 
-html.light [class*="bg-[#1b253b]"] {
+html.light [class*="bg-[#1b253b]"],
+html.light [class*="bg-[#1b2437]"] {
   background-color: #e2e8f0 !important;
+  color: #1e293b !important;
 }
 
 html.light [class*="border-[#1b2437]"],
@@ -177,6 +275,23 @@ html.light input {
 html.light textarea::placeholder,
 html.light input::placeholder {
   color: #94a3b8 !important;
+}
+
+html.light .btn-aesthetic-ghost {
+  background: rgba(248, 250, 252, 0.85) !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.light .btn-aesthetic-ghost:hover:not(:disabled) {
+  border-color: var(--accent-primary) !important;
+  background: #ffffff !important;
+}
+html.light .accent-text {
+  color: var(--accent-hover) !important;
+}
+html.light .accent-bubble,
+html.light .accent-bubble * {
+  color: #ffffff !important;
 }
 
 html.light ::-webkit-scrollbar-track {

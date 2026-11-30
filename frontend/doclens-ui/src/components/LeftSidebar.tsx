@@ -169,7 +169,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
           onClick={() => onSelectDocId('')}
           className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
             selectedDocId === ''
-              ? 'bg-blue-600/15 border-blue-500/40 text-white'
+              ? 'accent-card-active text-white'
               : 'bg-[#121827]/60 border-[#1b2437] hover:border-slate-700 text-slate-300'
           }`}
         >
@@ -215,7 +215,7 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 onClick={() => onOpenDocDetail(doc)}
                 className={`group p-3 rounded-xl border cursor-pointer transition-all ${
                   isSelected
-                    ? 'bg-blue-600/15 border-blue-500/40 text-white'
+                    ? 'accent-card-active text-white'
                     : 'bg-[#121827]/60 border-[#1b2437] hover:border-slate-700 hover:bg-[#161e31]'
                 }`}
               >

@@ -72,10 +72,13 @@ public class DocumentMetaDatService {
                 .id(documentMetadata.getId())
                 .fileName(documentMetadata.getFilename())
                 .fileSize(documentMetadata.getFileSize())
+                .fileType(documentMetadata.getContentType())
                 .chunksCreated(chunksCreated)
                 .status(documentMetadata.getStatus())
                 .userId(user.getId())
-                .message("Document Successfully processed.")
+                .message(documentMetadata.getStatus() == DocumentStatus.FAILED
+                        ? documentMetadata.getErrorMessage()
+                        : "Document Successfully processed.")
                 .build();
     }
 
